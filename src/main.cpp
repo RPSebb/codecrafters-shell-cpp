@@ -7,11 +7,12 @@ int main() {
 	std::cerr << std::unitbuf;
 
 	// TODO: Uncomment the code below to pass the first stage
-	std::cout << "$ ";
+	while(true) {
 
-	// Captures the user's command in the "command" variable
-	std::string command;
-	std::getline(std::cin, command);
-
-	std::cout << command << ": command not found" << std::endl;
+		std::cout << "$ ";
+		std::string command;
+		std::getline(std::cin, command);
+		
+		std::cout << command << ": command not found" << std::endl;
+	}
 }
