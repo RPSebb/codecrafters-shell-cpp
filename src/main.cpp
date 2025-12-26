@@ -24,7 +24,7 @@ std::string join(std::vector<std::string>& args, const std::string& delim, int s
 }
 
 std::string echo(std::vector<std::string>& args) {
-	std::print("{}\n", join(args, " ", 1));
+	std::cout << join(args, " ", 1) << std::endl;
 	return "";
 }
 
