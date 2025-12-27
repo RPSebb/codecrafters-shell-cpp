@@ -76,7 +76,7 @@ std::string type(std::vector<std::string>& args) {
 
 std::expected<fs::path, std::string> find_in_path(std::string_view command) {
     const char* path_env = std::getenv("PATH");
-    if (!path_env) return std::unexpected("PATH non défini");
+    if(!path_env) return std::unexpected("PATH non défini");
 
     std::string_view path_view(path_env);
     
@@ -86,16 +86,16 @@ std::expected<fs::path, std::string> find_in_path(std::string_view command) {
     char delimiter = ':';
 #endif
 
-    // On itère sur les dossiers du PATH un par un
-    // std::views::split ne crée pas de nouvelles strings, c'est très léger
-    for (const auto& word : std::views::split(path_view, delimiter)) {
-        // On construit le chemin potentiel : dossier + "/" + commande
-        fs::path dir(std::string_view(&*word.begin(), std::ranges::distance(word)));
-        fs::path potential_path = dir / command;
+    for(const auto& word : std::views::split(path_view, delimiter)) {
 
-        // On demande au système : "Est-ce que CE fichier précis existe ?"
-        if (fs::exists(potential_path) && !fs::is_directory(potential_path)) {
-            return potential_path; // Trouvé ! On s'arrête ici.
+        fs::path dir(std::string_view(&*word.begin(), std::ranges::distance(word)));
+        fs::path path = dir / command;
+
+        if(	fs::exists(path) &&
+			!fs::is_directory(path) &&
+			(fs::status(path).permissions() & fs::perms::owner_exec) != fs::perms::none
+		) {
+            return path;
         }
     }
 
