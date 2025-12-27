@@ -61,7 +61,7 @@ std::string type(std::vector<std::string>& args) {
 	std::string message = command + ": not found";
 
 	if(repertoire.contains(command)) {
-		message = command + " is shell builtin";
+		message = command + " is a shell builtin";
 	} else {
 		auto result = find_in_path(command);
 
