@@ -1,12 +1,5 @@
 #include "utils.hpp"
 
-// std::vector<std::string_view> split(const std::string& line, const std::string_view delim) {
-// 	return line 
-//         | std::views::split(delim)
-//         // | std::views::filter([](auto&& rng) { return !rng.empty(); })
-//         | std::ranges::to<std::vector<std::string_view>>();
-// }
-
 std::vector<std::string_view> split(const std::string& line, std::string_view delim) {
     return line 
         | std::views::split(delim)

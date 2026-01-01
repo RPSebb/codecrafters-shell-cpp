@@ -1,8 +1,6 @@
 #include "shell.hpp"
 #include "utils.hpp"
 #include <iostream>
-#include <string_view>
-#include <ranges>
 #include <unistd.h>
 #include <sys/wait.h>
 
@@ -43,7 +41,18 @@ namespace shell {
 		}
 		return 0;
 	}
-	
+
+	int cd(std::span<std::string_view> args) {
+
+		std::error_code ec;
+		fs::current_path(args[1], ec);
+
+		if(ec) {
+			std::cerr << "cd: " << args[1] << ": " << ec.message() << std::endl;
+		}
+
+		return 0;
+	}
 	int exit(std::span<std::string_view> args) {
 		std::exit(0);
 		return 0;
