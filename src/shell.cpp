@@ -32,6 +32,17 @@ namespace shell {
 		return 0;
 	}
 	
+	int pwd(std::span<std::string_view> args) {
+		std::error_code ec;
+		auto path = fs::current_path(ec);
+
+		if(ec) {
+			std::cerr << "Erreur pwd : " << ec.message() << std::endl;
+		} else {
+			std::cout << path.string() << std::endl;
+		}
+		return 0;
+	}
 	
 	int exit(std::span<std::string_view> args) {
 		std::exit(0);

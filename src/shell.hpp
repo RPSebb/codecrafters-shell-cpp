@@ -17,6 +17,7 @@ namespace shell {
 	// BUILTIN
 	int echo(std::span<std::string_view> args);
 	int type(std::span<std::string_view> args);
+	int pwd(std::span<std::string_view> args);
 	int exit(std::span<std::string_view> args);
 	//
 	
@@ -25,6 +26,7 @@ namespace shell {
 	inline std::unordered_map<std::string_view, int(*)(std::span<std::string_view>)> builtin_functions{
 		{"echo", &echo},
 		{"type", &type},
+		{"pwd",  &pwd},
 		{"exit", &exit}
 	};
 	
