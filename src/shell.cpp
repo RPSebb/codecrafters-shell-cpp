@@ -1,0 +1,114 @@
+#include "shell.hpp"
+#include "utils.hpp"
+#include <iostream>
+#include <string_view>
+#include <ranges>
+#include <unistd.h>
+#include <sys/wait.h>
+
+namespace shell {
+
+	int echo(std::span<std::string_view> args) {
+		std::cout << join(args, " ", 1) << std::endl;
+		return 0;
+	}
+	
+	int type(std::span<std::string_view> args) {
+		
+		std::string command = args.size() > 1 ? args[1].data() : "";
+		std::string message = command + ": not found";
+		
+		if(is_builtin(command)) {
+			message = command + " is a shell builtin";
+		} else {
+			auto result = find_in_path(command);
+			
+			if(result) {
+				message = command + " is " + result->string();
+			}
+		}
+		
+		std::cout << message << std::endl;
+		return 0;
+	}
+	
+	
+	int exit(std::span<std::string_view> args) {
+		std::exit(0);
+		return 0;
+	}
+	
+	bool is_builtin(std::string_view name) {
+		return builtin_functions.contains(name);
+	}
+	
+	int exec_builtin(std::span<std::string_view> args) {
+		return builtin_functions[args[0]](args);
+	}
+
+    int exec_external(fs::path& path, std::span<std::string_view> args) {
+
+        std::vector<char*> c_args;
+		c_args.reserve(args.size() + 1);
+		
+		std::vector<std::string> strings;
+    	strings.reserve(args.size());
+		
+        for(std::string_view arg : args) {
+			strings.emplace_back(arg);
+			c_args.push_back(strings.back().data());
+        }
+        c_args.push_back(nullptr);
+
+        pid_t pid = fork();
+
+		if(pid == -1) {
+			perror("fork");
+			return 1;
+		}
+
+		if(pid == 0) {
+			// --- MONDE DE L'ENFANT ---
+			// On ne revient jamais de ce bloc.
+			execv(path.c_str(), c_args.data());
+			perror("execv"); // Si on est ici, c'est un échec
+			_exit(127); 
+		}
+
+		// --- MONDE DU PARENT ---
+		// Ce code n'est exécuté QUE par le parent.
+		int wait_status;
+		waitpid(pid, &wait_status, 0);
+		
+		return WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : 1;
+    }
+
+    std::expected<fs::path, std::string> find_in_path(std::string_view command) {
+
+		const char* start = std::getenv("PATH");
+		if(!start) return std::unexpected("PATH non défini");
+		
+		for(const char* current = start; ; current++) {
+			if(*current != delimiter && *current != '\0') { continue; }
+			if(current != start) {
+				fs::path path;
+				path.assign(start, current); 
+				path /= command;
+
+				std::error_code ec;
+				auto status = fs::status(path, ec);
+				if(!ec
+					&& fs::is_regular_file(status)
+					&& (status.permissions() & (fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec)) != fs::perms::none
+				) {
+					return path;
+				}
+			}
+
+			if(*current == '\0') break;
+			start = current + 1;
+		}
+
+		return std::unexpected("Commande non trouvée");
+	}
+}
