@@ -45,8 +45,13 @@ namespace shell {
 	int cd(std::span<std::string_view> args) {
 
 		std::error_code ec;
-		fs::current_path(args[1], ec);
-
+		// std::string_view dir = args[1] == "~" ? std::getenv("PATH") : args[1];
+		// fs::current_path(dir, ec);
+		if(args[1] == "~" ) {
+			fs::current_path(std::getenv("HOME"), ec);
+		} else {
+			fs::current_path(args[1], ec);
+		}
 		if(ec) {
 			std::cerr << "cd: " << args[1] << ": " << ec.message() << std::endl;
 		}
