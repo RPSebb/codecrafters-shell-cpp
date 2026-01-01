@@ -12,8 +12,8 @@ int main() {
 		std::cout << "$ ";
 		std::string input;
 		std::getline(std::cin, input);
-		// std::vector<std::string_view> args = split(input, " ");
-		std::vector<std::string_view> args = parse_input(input);
+
+		std::vector<std::string> args = parse_input(input);
 		
 		// std::print("{}", args); break;
 		if(args.empty()) { continue; }

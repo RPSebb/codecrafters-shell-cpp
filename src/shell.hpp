@@ -15,16 +15,16 @@ namespace shell {
 	#endif
 
 	// BUILTIN
-	int echo(std::span<std::string_view> args);
-	int type(std::span<std::string_view> args);
-	int pwd(std::span<std::string_view> args);
-	int cd(std::span<std::string_view> args);
-	int exit(std::span<std::string_view> args);
+	int echo(std::span<std::string> args);
+	int type(std::span<std::string> args);
+	int pwd(std::span<std::string> args);
+	int cd(std::span<std::string> args);
+	int exit(std::span<std::string> args);
 	//
 	
 	std::expected<fs::path, std::string> find_in_path(std::string_view command);
 	
-	inline std::unordered_map<std::string_view, int(*)(std::span<std::string_view>)> builtin_functions{
+	inline std::unordered_map<std::string_view, int(*)(std::span<std::string>)> builtin_functions{
 		{"echo", &echo},
 		{"type", &type},
 		{"pwd" ,  &pwd},
@@ -33,6 +33,6 @@ namespace shell {
 	};
 	
 	bool is_builtin(std::string_view name);
-	int exec_builtin(std::span<std::string_view> args);
-	int exec_external(fs::path& path, std::span<std::string_view> args);
+	int exec_builtin(std::span<std::string> args);
+	int exec_external(fs::path& path, std::span<std::string> args);
 }

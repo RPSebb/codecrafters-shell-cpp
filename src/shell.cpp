@@ -6,12 +6,12 @@
 
 namespace shell {
 
-	int echo(std::span<std::string_view> args) {
+	int echo(std::span<std::string> args) {
 		std::cout << join(args, " ", 1) << std::endl;
 		return 0;
 	}
 	
-	int type(std::span<std::string_view> args) {
+	int type(std::span<std::string> args) {
 		
 		std::string command = args.size() > 1 ? args[1].data() : "";
 		std::string message = command + ": not found";
@@ -30,7 +30,7 @@ namespace shell {
 		return 0;
 	}
 	
-	int pwd(std::span<std::string_view> args) {
+	int pwd(std::span<std::string> args) {
 		std::error_code ec;
 		auto path = fs::current_path(ec);
 
@@ -42,7 +42,7 @@ namespace shell {
 		return 0;
 	}
 
-	int cd(std::span<std::string_view> args) {
+	int cd(std::span<std::string> args) {
 
 		std::error_code ec;
 		// std::string_view dir = args[1] == "~" ? std::getenv("PATH") : args[1];
@@ -58,7 +58,8 @@ namespace shell {
 
 		return 0;
 	}
-	int exit(std::span<std::string_view> args) {
+	
+	int exit(std::span<std::string> args) {
 		std::exit(0);
 		return 0;
 	}
@@ -67,11 +68,11 @@ namespace shell {
 		return builtin_functions.contains(name);
 	}
 	
-	int exec_builtin(std::span<std::string_view> args) {
+	int exec_builtin(std::span<std::string> args) {
 		return builtin_functions[args[0]](args);
 	}
 
-    int exec_external(fs::path& path, std::span<std::string_view> args) {
+    int exec_external(fs::path& path, std::span<std::string> args) {
 
         std::vector<char*> c_args;
 		c_args.reserve(args.size() + 1);
@@ -79,7 +80,7 @@ namespace shell {
 		std::vector<std::string> strings;
     	strings.reserve(args.size());
 		
-        for(std::string_view arg : args) {
+        for(std::string arg : args) {
 			strings.emplace_back(arg);
 			c_args.push_back(strings.back().data());
         }

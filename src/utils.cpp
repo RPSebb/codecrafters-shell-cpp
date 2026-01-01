@@ -9,7 +9,7 @@ std::vector<std::string_view> split(const std::string& line, std::string_view de
         | std::ranges::to<std::vector<std::string_view>>();
 }
 
-std::string join(std::span<std::string_view> args, const std::string_view delim, int start) {
+std::string join(std::span<std::string> args, const std::string_view delim, int start) {
 	std::string resultat;
 
 	for(const auto& arg : args | std::views::drop(start)) {
@@ -19,36 +19,38 @@ std::string join(std::span<std::string_view> args, const std::string_view delim,
     return resultat;
 }
 
-std::vector<std::string_view> parse_input(const std::string& line) {
+std::vector<std::string> parse_input(const std::string& line) {
 
-    std::vector<std::string_view> v;
-    std::string_view view = line;
+    std::vector<std::string> v;
+    std::string a;
     int quotes = 0;
-    size_t start = 0;
 
     for(size_t i = 0; ; i++) {
+        char c = line[i];
         // end of quote capture
-        if(line[i] == '\'') {
-            if(i > start) {
-                v.push_back(view.substr(start, i - start));
-            }
+        if(c == '\'') {
             quotes = 1 - quotes;
-            start = i + 1;
+            continue;
         }
-        // space capture
-        if(line[i] == ' ' && quotes == 0) {
-            if(i > start) {
-                v.push_back(view.substr(start, i - start));
+        
+        // space not inside quote
+        if(c == ' ' && quotes == 0) {
+            if(!a.empty()) {
+                v.push_back(a);
+                a = "";
             }
-            start = i + 1;
+            continue;
         }
         // end of string capture
-        if(line[i] == '\0') {
-            if(i > start) {
-                v.push_back(view.substr(start, i - start));
+        if(c == '\0') {
+            if(!a.empty()) {
+                v.push_back(a);
+                a = "";
             }
             break;
         }
+
+        a += c;
     }
 
     return v;
