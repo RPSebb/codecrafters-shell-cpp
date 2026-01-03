@@ -29,22 +29,26 @@ std::vector<std::string> parse_input(const std::string& line) {
 
     for(char c : line) {
         if(c == '\0') { break; }
-        if(escape) {
-            a += c;
-            escape = false;
-        }
-        else if(inSingleQuote) {
-            if(c == '\'') { inSingleQuote = false; if(inDoubleQuote) { a += c; }}
+
+        if(inSingleQuote) {
+            if(c == '\'') { inSingleQuote = false; }
             else { a += c; }
-        } 
+        }
         else if(inDoubleQuote) {
-            if(c == '\'') { inSingleQuote = true; a += c; }
+            if(escape) { 
+                escape = false;
+                if(c != '"' && c != '\\' && c != '$' && c != '`') {
+                    a += '\\';
+                }
+                a += c;
+            }
             else if(c == '\\') { escape = true; }
             else if(c == '"') { inDoubleQuote = false;}
             else { a += c; }
         } 
         else {
-            if(c == '\\') { escape = true; }
+            if(escape) { escape = false; a += c; }
+            else if(c == '\\') { escape = true; }
             else if(c == '\'') { inSingleQuote = true; }
             else if(c == '"')  { inDoubleQuote = true; }
             else if(c == ' ')  { if(!a.empty()) { v.push_back(a); a.clear(); } } 
