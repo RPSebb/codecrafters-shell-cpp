@@ -19,39 +19,61 @@ std::string join(std::span<std::string> args, const std::string_view delim, int 
     return resultat;
 }
 
+// if (c == '\0') break;
+
+// // On calcule l'état actuel une seule fois
+// bool insideAnyQuote = (singleQuotes || doubleQuotes);
+
+// // 1. Les caractères "Spéciaux" qui ne sont PAS du texte quand on est "hors quote"
+// if (c == '\'' && !doubleQuotes) {
+//     singleQuotes = !singleQuotes;
+// } 
+// else if (c == '"' && !singleQuotes) {
+//     doubleQuotes = !doubleQuotes;
+// } 
+// else if (c == ' ' && !insideAnyQuote) {
+//     if (!a.empty()) { v.push_back(a); a = ""; }
+// } 
+// // 2. Le reste est considéré comme du texte (Contenu)
+// else {
+//     // C'est ici que tu mettras : if (doubleQuotes) { interpret(); }
+//     a += c;
+// }
+
 std::vector<std::string> parse_input(const std::string& line) {
 
     std::vector<std::string> v;
     std::string a;
-    int quotes = 0;
+    bool inSingleQuote = false;
+    bool inDoubleQuote = false;
 
     for(size_t i = 0; ; i++) {
         char c = line[i];
-        // end of quote capture
-        if(c == '\'') {
-            quotes = 1 - quotes;
-            continue;
-        }
-        
-        // space not inside quote
-        if(c == ' ' && quotes == 0) {
-            if(!a.empty()) {
-                v.push_back(a);
-                a = "";
-            }
-            continue;
-        }
-        // end of string capture
-        if(c == '\0') {
-            if(!a.empty()) {
-                v.push_back(a);
-                a = "";
-            }
-            break;
-        }
 
-        a += c;
+        // push on end of string, exit
+        if(c == '\0') { break; }
+
+        if(inSingleQuote) {
+            if(c == '\'') { inSingleQuote = false; }
+            else { a += c; }
+        } 
+        else if(inDoubleQuote) {
+            if(c == '"') { inDoubleQuote = false;}
+            else { a += c; }
+        } 
+        else {
+            if(c == '\'') { inSingleQuote = true; }
+            else if(c == '"') { inDoubleQuote = true; }
+            else if(c == ' ') {
+                if(!a.empty()) {
+                    v.push_back(a);
+                    a = "";
+                }
+            } 
+            else { a += c; }
+        }
     }
 
+    if(!a.empty()) { v.push_back(a); }
     return v;
 }

@@ -15,7 +15,7 @@ int main() {
 
 		std::vector<std::string> args = parse_input(input);
 		
-		// std::print("{}", args); break;
+		// std::println("{}", args); continue;
 		if(args.empty()) { continue; }
 
 		if(shell::is_builtin(args[0])) {
