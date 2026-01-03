@@ -28,17 +28,18 @@ std::vector<std::string> parse_input(const std::string& line) {
     bool escape = false;
 
     for(char c : line) {
-
+        if(c == '\0') { break; }
         if(escape) {
             a += c;
             escape = false;
         }
         else if(inSingleQuote) {
-            if(c == '\'') { inSingleQuote = false; }
+            if(c == '\'') { inSingleQuote = false; if(inDoubleQuote) { a += c; }}
             else { a += c; }
         } 
         else if(inDoubleQuote) {
-            if(c == '\\') { escape = true; }
+            if(c == '\'') { inSingleQuote = true; a += c; }
+            else if(c == '\\') { escape = true; }
             else if(c == '"') { inDoubleQuote = false;}
             else { a += c; }
         } 
