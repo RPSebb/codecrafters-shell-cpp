@@ -46,6 +46,7 @@ std::vector<std::string> parse_input(const std::string& line) {
     std::string a;
     bool inSingleQuote = false;
     bool inDoubleQuote = false;
+    bool escape = false;
 
     for(size_t i = 0; ; i++) {
         char c = line[i];
@@ -62,9 +63,11 @@ std::vector<std::string> parse_input(const std::string& line) {
             else { a += c; }
         } 
         else {
-            if(c == '\'') { inSingleQuote = true; }
-            else if(c == '"') { inDoubleQuote = true; }
-            else if(c == ' ') {
+            if(escape) { a += c; escape = false; }
+            else if(c == '\\') { escape = true; }
+            else if(c == '\'') { inSingleQuote = true; }
+            else if(c == '"')  { inDoubleQuote = true; }
+            else if(c == ' ')  {
                 if(!a.empty()) {
                     v.push_back(a);
                     a = "";
