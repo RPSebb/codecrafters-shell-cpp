@@ -74,35 +74,47 @@ namespace shell {
 
     int exec_external(fs::path& path, std::span<std::string> args) {
 
+		int pipefd[2];
+		if(pipe(pipefd) == -1) { perror("pipe"); return 1; }
+
         std::vector<char*> c_args;
 		c_args.reserve(args.size() + 1);
 		
-		std::vector<std::string> strings;
-    	strings.reserve(args.size());
-		
         for(std::string arg : args) {
-			strings.emplace_back(arg);
-			c_args.push_back(strings.back().data());
+			c_args.push_back(arg.data());
         }
         c_args.push_back(nullptr);
 
         pid_t pid = fork();
 
-		if(pid == -1) {
-			perror("fork");
-			return 1;
-		}
+		if(pid == -1) { perror("fork"); return 1; }
 
 		if(pid == 0) {
-			// --- MONDE DE L'ENFANT ---
-			// On ne revient jamais de ce bloc.
+			// --- L'ENFANT ---
+			close(pipefd[0]);          // L'enfant ne lit pas, il ferme le côté lecture
+			
+			if(dup2(pipefd[1], STDOUT_FILENO) == -1 || dup2(pipefd[1], STDERR_FILENO) == -1) {
+				perror("dup2");
+				_exit(127);
+			}
+
+			close(pipefd[1]);
+
 			execv(path.c_str(), c_args.data());
 			perror("execv"); // Si on est ici, c'est un échec
 			_exit(127); 
 		}
 
-		// --- MONDE DU PARENT ---
-		// Ce code n'est exécuté QUE par le parent.
+		// --- PARENT ---
+		close(pipefd[1]);
+
+		char buffer[128];
+		ssize_t n;
+		while((n = read(pipefd[0], buffer, sizeof buffer)) > 0) {
+			std::cout.write(buffer, n);
+		}
+		std::cout.flush();
+
 		int wait_status;
 		waitpid(pid, &wait_status, 0);
 		
