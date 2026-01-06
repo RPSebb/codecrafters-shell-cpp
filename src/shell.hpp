@@ -33,6 +33,6 @@ namespace shell {
 	};
 	
 	bool is_builtin(std::string_view name);
-	int exec_builtin(std::string_view command, std::span<std::string> args);
-	int exec_external(fs::path& path, std::span<std::string> args);
+	int exec_builtin(std::span<std::string> args);
+	int exec_external(std::span<std::string> args);
 }

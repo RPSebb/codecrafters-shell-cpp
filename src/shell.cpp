@@ -7,13 +7,13 @@
 namespace shell {
 
 	int echo(std::span<std::string> args) {
-		std::cout << join(args, " ", 0) << std::endl;
+		std::cout << join(args, " ", 1) << std::endl;
 		return 0;
 	}
 	
 	int type(std::span<std::string> args) {
 		
-		std::string command = args.size() > 0 ? args[0].data() : "";
+		std::string command = args.size() > 1 ? args[1].data() : "";
 		std::string message = command + ": not found";
 		
 		if(is_builtin(command)) {
@@ -47,13 +47,13 @@ namespace shell {
 		std::error_code ec;
 		// std::string_view dir = args[1] == "~" ? std::getenv("PATH") : args[1];
 		// fs::current_path(dir, ec);
-		if(args[0] == "~" ) {
+		if(args[1] == "~" ) {
 			fs::current_path(std::getenv("HOME"), ec);
 		} else {
-			fs::current_path(args[0], ec);
+			fs::current_path(args[1], ec);
 		}
 		if(ec) {
-			std::cerr << "cd: " << args[0] << ": " << ec.message() << std::endl;
+			std::cerr << "cd: " << args[1] << ": " << ec.message() << std::endl;
 		}
 
 		return 0;
@@ -68,19 +68,19 @@ namespace shell {
 		return builtin_functions.contains(name);
 	}
 	
-	int exec_builtin(std::string_view command, std::span<std::string> args) {
-		return builtin_functions[command](args);
+	int exec_builtin(std::span<std::string> args) {
+		return builtin_functions[args[0]](args);
 	}
 
-    int exec_external(fs::path& path, std::span<std::string> args) {
+    int exec_external(std::span<std::string> args) {
 
 		int pipefd[2];
 		if(pipe(pipefd) == -1) { perror("pipe"); return 1; }
 
         std::vector<char*> c_args;
 		c_args.reserve(args.size() + 1);
-		
-        for(std::string arg : args) {
+
+        for(std::string& arg : args) {
 			c_args.push_back(arg.data());
         }
         c_args.push_back(nullptr);
@@ -100,7 +100,7 @@ namespace shell {
 
 			close(pipefd[1]);
 
-			execv(path.c_str(), c_args.data());
+			execv(args[0].c_str(), c_args.data());
 			perror("execv"); // Si on est ici, c'est un échec
 			_exit(127); 
 		}

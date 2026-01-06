@@ -36,21 +36,16 @@ int main() {
 			}
 		}
 
-		std::span<std::string> args(inputs.begin() + 1, argsEnd);
-
-		// std::println("command: {}\nargs: {}\noutput: {}", args[0], args, out.is_open() ? *(argsEnd + 1) : "stdout");
+		std::span<std::string> args(inputs.begin(), argsEnd);
+	
 		if(shell::is_builtin(command)) {
-
-			shell::exec_builtin(command, args);
-
+			shell::exec_builtin(args);
 		}
 		else if(auto result = shell::find_in_path(command)) {
-
-			shell::exec_external(result.value(), args);
-
+			inputs[0] = result.value().string();
+			shell::exec_external(args);
 		}
 		else {
-
 			std::cout << input << ": command not found" << std::endl;
 		}
 
@@ -60,3 +55,7 @@ int main() {
 		std::cout.rdbuf(coutbuf);
 	}
 }
+
+// echo "apple" > "./tmp/fox/apple"
+// echo "blueberry" > "./tmp/fox/blueberry"
+// echo "strawberry" > "./tmp/fox/strawberry"
