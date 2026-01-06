@@ -19,6 +19,8 @@ int main() {
 
 		std::vector<std::string> inputs = parse_input(input);
 		if(inputs.empty()) { continue; }
+		
+		std::string_view command = inputs[0];
 
 		auto argsEnd = inputs.end();
 
@@ -34,14 +36,15 @@ int main() {
 			}
 		}
 
-		std::span<std::string> args(inputs.begin(), argsEnd);
+		std::span<std::string> args(inputs.begin() + 1, argsEnd);
 
-		if(shell::is_builtin(args[0])) {
+		// std::println("command: {}\nargs: {}\noutput: {}", args[0], args, out.is_open() ? *(argsEnd + 1) : "stdout");
+		if(shell::is_builtin(command)) {
 
-			shell::exec_builtin(args);
+			shell::exec_builtin(command, args);
 
 		}
-		else if(auto result = shell::find_in_path(args[0])) {
+		else if(auto result = shell::find_in_path(command)) {
 
 			shell::exec_external(result.value(), args);
 
