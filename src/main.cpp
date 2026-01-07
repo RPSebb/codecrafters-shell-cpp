@@ -9,8 +9,10 @@ int main() {
 	std::cout << std::unitbuf;
 	std::cerr << std::unitbuf;
 
-	std::streambuf* coutbuf = std::cout.rdbuf(); 
+	std::streambuf* coutbuf = std::cout.rdbuf();
+	std::streambuf* cerrbuf = std::cerr.rdbuf();
 	std::ofstream out;
+
 	while(true) {
 
 		std::cout << "$ ";
@@ -34,6 +36,15 @@ int main() {
 				}
 				break;
 			}
+			else if(*it == "2>") {
+				argsEnd = it;
+				it++;
+				if(it != inputs.end()) {
+					out.open(*it);
+					std::cerr.rdbuf(out.rdbuf());
+				}
+				break;
+			}
 		}
 
 		std::span<std::string> args(inputs.begin(), argsEnd);
@@ -53,5 +64,6 @@ int main() {
     		out.close();
 		}
 		std::cout.rdbuf(coutbuf);
+		std::cerr.rdbuf(coutbuf);
 	}
 }

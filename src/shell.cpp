@@ -75,8 +75,18 @@ namespace shell {
 
     int exec_external(std::string path, std::span<std::string> args) {
 		// std::println("execv({}, {})", path, args);
-		int pipefd[2];
-		if(pipe(pipefd) == -1) { perror("pipe"); return 1; }
+		int pipe_out[2];
+		int pipe_err[2];
+
+		if(pipe(pipe_out) == -1) {
+			perror("stdout pipe failed.");
+			return 1;
+		}
+
+		if(pipe(pipe_err) == -1) {
+			perror("stderr pipe failed.");
+			return 1;
+		}
 
         std::vector<char*> c_args;
 		c_args.reserve(args.size() + 1);
@@ -88,34 +98,44 @@ namespace shell {
 
         pid_t pid = fork();
 
-		if(pid == -1) { perror("fork"); return 1; }
+		if(pid == -1) { perror("fork failed."); return 1; }
 
+		// if 0, process enfant
 		if(pid == 0) {
 			// --- L'ENFANT ---
-			close(pipefd[0]);          // L'enfant ne lit pas, il ferme le côté lecture
-			if(		dup2(pipefd[1], STDOUT_FILENO) == -1
-				// || 	dup2(pipefd[1], STDERR_FILENO) == -1
-			) {
-				perror("dup2");
+			close(pipe_out[0]);
+			if(dup2(pipe_out[1], STDOUT_FILENO) == -1) {
+				perror("pipe stdout dup2 failed.");
 				_exit(127);
 			}
+			close(pipe_out[1]);
 
-			close(pipefd[1]);
+			close(pipe_err[0]);
+			if(dup2(pipe_err[1], STDERR_FILENO) == -1) {
+				perror("pipe stderr dup2 failed.");
+				_exit(127);
+			}
+			close(pipe_err[1]);
 
 			execv(path.c_str(), c_args.data());
-			perror("execv"); // Si on est ici, c'est un échec
+			perror("execv failed.");
 			_exit(127); 
 		}
 
-		// --- PARENT ---
-		close(pipefd[1]);
+		close(pipe_out[1]);
+		close(pipe_err[1]);
 
 		char buffer[128];
 		ssize_t n;
-		while((n = read(pipefd[0], buffer, sizeof buffer)) > 0) {
+		while((n = read(pipe_out[0], buffer, sizeof buffer)) > 0) {
 			std::cout.write(buffer, n);
 		}
 		std::cout.flush();
+
+		while((n = read(pipe_err[0], buffer, sizeof buffer)) > 0) {
+			std::cerr.write(buffer, n);
+		}
+		std::cerr.flush();
 
 		int wait_status;
 		waitpid(pid, &wait_status, 0);
