@@ -17,8 +17,8 @@ namespace shell {
 	// BUILTIN
 	int echo(std::span<std::string> args);
 	int type(std::span<std::string> args);
-	int pwd(std::span<std::string> args);
-	int cd(std::span<std::string> args);
+	int pwd (std::span<std::string> args);
+	int cd  (std::span<std::string> args);
 	int exit(std::span<std::string> args);
 	//
 	
@@ -34,5 +34,5 @@ namespace shell {
 	
 	bool is_builtin(std::string_view name);
 	int exec_builtin(std::span<std::string> args);
-	int exec_external(std::span<std::string> args);
+	int exec_external(std::string path, std::span<std::string> args);
 }

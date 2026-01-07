@@ -42,11 +42,11 @@ int main() {
 			shell::exec_builtin(args);
 		}
 		else if(auto result = shell::find_in_path(command)) {
-			inputs[0] = result.value().string();
-			shell::exec_external(args);
+			std::string path = result.value().string();
+			shell::exec_external(path, args);
 		}
 		else {
-			std::cout << input << ": command not found" << std::endl;
+			std::cerr << input << ": command not found" << std::endl;
 		}
 
 		if(out.is_open()) {
@@ -55,7 +55,3 @@ int main() {
 		std::cout.rdbuf(coutbuf);
 	}
 }
-
-// echo "apple" > "./tmp/fox/apple"
-// echo "blueberry" > "./tmp/fox/blueberry"
-// echo "strawberry" > "./tmp/fox/strawberry"

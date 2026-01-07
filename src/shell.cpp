@@ -69,11 +69,12 @@ namespace shell {
 	}
 	
 	int exec_builtin(std::span<std::string> args) {
+		// std::println("command: {}, args: {}", args[0], std::span<std::string>(args.begin() + 1, args.end()));
 		return builtin_functions[args[0]](args);
 	}
 
-    int exec_external(std::span<std::string> args) {
-
+    int exec_external(std::string path, std::span<std::string> args) {
+		// std::println("execv({}, {})", path, args);
 		int pipefd[2];
 		if(pipe(pipefd) == -1) { perror("pipe"); return 1; }
 
@@ -92,15 +93,16 @@ namespace shell {
 		if(pid == 0) {
 			// --- L'ENFANT ---
 			close(pipefd[0]);          // L'enfant ne lit pas, il ferme le côté lecture
-			
-			if(dup2(pipefd[1], STDOUT_FILENO) == -1 || dup2(pipefd[1], STDERR_FILENO) == -1) {
+			if(		dup2(pipefd[1], STDOUT_FILENO) == -1
+				// || 	dup2(pipefd[1], STDERR_FILENO) == -1
+			) {
 				perror("dup2");
 				_exit(127);
 			}
 
 			close(pipefd[1]);
 
-			execv(args[0].c_str(), c_args.data());
+			execv(path.c_str(), c_args.data());
 			perror("execv"); // Si on est ici, c'est un échec
 			_exit(127); 
 		}
