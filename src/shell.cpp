@@ -4,171 +4,242 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
-namespace shell {
+int echo(std::span<std::string> args) {
+	std::cout << join(args, " ", 1) << std::endl;
+	return 0;
+}
 
-	int echo(std::span<std::string> args) {
-		std::cout << join(args, " ", 1) << std::endl;
-		return 0;
-	}
+int type(std::span<std::string> args) {
 	
-	int type(std::span<std::string> args) {
+	std::string command = args.size() > 1 ? args[1].data() : "";
+	std::string message = command + ": not found";
+	
+	if(is_builtin(command)) {
+		message = command + " is a shell builtin";
+	} else {
+		auto result = find_in_path(command);
 		
-		std::string command = args.size() > 1 ? args[1].data() : "";
-		std::string message = command + ": not found";
-		
-		if(is_builtin(command)) {
-			message = command + " is a shell builtin";
-		} else {
-			auto result = find_in_path(command);
-			
-			if(result) {
-				message = command + " is " + result->string();
-			}
+		if(result) {
+			message = command + " is " + result->string();
 		}
-		
-		std::cout << message << std::endl;
-		return 0;
 	}
 	
-	int pwd(std::span<std::string> args) {
-		std::error_code ec;
-		auto path = fs::current_path(ec);
+	std::cout << message << std::endl;
+	return 0;
+}
 
-		if(ec) {
-			std::cerr << "Erreur pwd : " << ec.message() << std::endl;
-		} else {
-			std::cout << path.string() << std::endl;
-		}
-		return 0;
+int pwd(std::span<std::string> args) {
+	std::error_code ec;
+	auto path = fs::current_path(ec);
+
+	if(ec) {
+		std::cerr << "Erreur pwd : " << ec.message() << std::endl;
+	} else {
+		std::cout << path.string() << std::endl;
+	}
+	return 0;
+}
+
+int cd(std::span<std::string> args) {
+
+	std::error_code ec;
+	// std::string_view dir = args[1] == "~" ? std::getenv("PATH") : args[1];
+	// fs::current_path(dir, ec);
+	if(args[1] == "~" ) {
+		fs::current_path(std::getenv("HOME"), ec);
+	} else {
+		fs::current_path(args[1], ec);
+	}
+	if(ec) {
+		std::cerr << "cd: " << args[1] << ": " << ec.message() << std::endl;
 	}
 
-	int cd(std::span<std::string> args) {
+	return 0;
+}
 
-		std::error_code ec;
-		// std::string_view dir = args[1] == "~" ? std::getenv("PATH") : args[1];
-		// fs::current_path(dir, ec);
-		if(args[1] == "~" ) {
-			fs::current_path(std::getenv("HOME"), ec);
-		} else {
-			fs::current_path(args[1], ec);
-		}
-		if(ec) {
-			std::cerr << "cd: " << args[1] << ": " << ec.message() << std::endl;
-		}
+int exit(std::span<std::string> args) {
+	std::exit(0);
+	return 0;
+}
 
-		return 0;
-	}
-	
-	int exit(std::span<std::string> args) {
-		std::exit(0);
-		return 0;
-	}
-	
-	bool is_builtin(std::string_view name) {
-		return builtin_functions.contains(name);
-	}
-	
-	int exec_builtin(std::span<std::string> args) {
-		// std::println("command: {}, args: {}", args[0], std::span<std::string>(args.begin() + 1, args.end()));
-		return builtin_functions[args[0]](args);
+bool is_builtin(std::string_view name) {
+	return builtin_functions.contains(name);
+}
+
+int exec_builtin(std::span<std::string> args) {
+	return builtin_functions[args[0]](args);
+}
+
+int exec_external(std::string path, std::span<std::string> args) {
+	int pipe_out[2];
+	int pipe_err[2];
+
+	if(pipe(pipe_out) == -1) {
+		perror("stdout pipe failed.");
+		return 1;
 	}
 
-    int exec_external(std::string path, std::span<std::string> args) {
-		// std::println("execv({}, {})", path, args);
-		int pipe_out[2];
-		int pipe_err[2];
+	if(pipe(pipe_err) == -1) {
+		perror("stderr pipe failed.");
+		return 1;
+	}
 
-		if(pipe(pipe_out) == -1) {
-			perror("stdout pipe failed.");
-			return 1;
+	std::vector<char*> c_args;
+	c_args.reserve(args.size() + 1);
+
+	for(std::string& arg : args) {
+		c_args.push_back(arg.data());
+	}
+	c_args.push_back(nullptr);
+
+	pid_t pid = fork();
+
+	if(pid == -1) { perror("fork failed."); return 1; }
+
+	// if 0, process enfant
+	if(pid == 0) {
+		// --- L'ENFANT ---
+		close(pipe_out[0]);
+		if(dup2(pipe_out[1], STDOUT_FILENO) == -1) {
+			perror("pipe stdout dup2 failed.");
+			_exit(127);
 		}
-
-		if(pipe(pipe_err) == -1) {
-			perror("stderr pipe failed.");
-			return 1;
-		}
-
-        std::vector<char*> c_args;
-		c_args.reserve(args.size() + 1);
-
-        for(std::string& arg : args) {
-			c_args.push_back(arg.data());
-        }
-        c_args.push_back(nullptr);
-
-        pid_t pid = fork();
-
-		if(pid == -1) { perror("fork failed."); return 1; }
-
-		// if 0, process enfant
-		if(pid == 0) {
-			// --- L'ENFANT ---
-			close(pipe_out[0]);
-			if(dup2(pipe_out[1], STDOUT_FILENO) == -1) {
-				perror("pipe stdout dup2 failed.");
-				_exit(127);
-			}
-			close(pipe_out[1]);
-
-			close(pipe_err[0]);
-			if(dup2(pipe_err[1], STDERR_FILENO) == -1) {
-				perror("pipe stderr dup2 failed.");
-				_exit(127);
-			}
-			close(pipe_err[1]);
-
-			execv(path.c_str(), c_args.data());
-			perror("execv failed.");
-			_exit(127); 
-		}
-
 		close(pipe_out[1]);
+
+		close(pipe_err[0]);
+		if(dup2(pipe_err[1], STDERR_FILENO) == -1) {
+			perror("pipe stderr dup2 failed.");
+			_exit(127);
+		}
 		close(pipe_err[1]);
 
-		char buffer[128];
-		ssize_t n;
-		while((n = read(pipe_out[0], buffer, sizeof buffer)) > 0) {
-			std::cout.write(buffer, n);
-		}
-		std::cout.flush();
-
-		while((n = read(pipe_err[0], buffer, sizeof buffer)) > 0) {
-			std::cerr.write(buffer, n);
-		}
-		std::cerr.flush();
-
-		int wait_status;
-		waitpid(pid, &wait_status, 0);
-		
-		return WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : 1;
-    }
-
-    std::expected<fs::path, std::string> find_in_path(std::string_view command) {
-
-		const char* start = std::getenv("PATH");
-		if(!start) return std::unexpected("PATH non défini");
-		
-		for(const char* current = start; ; current++) {
-			if(*current != delimiter && *current != '\0') { continue; }
-			if(current != start) {
-				fs::path path;
-				path.assign(start, current); 
-				path /= command;
-
-				std::error_code ec;
-				auto status = fs::status(path, ec);
-				if(!ec
-					&& fs::is_regular_file(status)
-					&& (status.permissions() & (fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec)) != fs::perms::none
-				) {
-					return path;
-				}
-			}
-
-			if(*current == '\0') break;
-			start = current + 1;
-		}
-
-		return std::unexpected("Commande non trouvée");
+		execv(path.c_str(), c_args.data());
+		perror("execv failed.");
+		_exit(127); 
 	}
+
+	close(pipe_out[1]);
+	close(pipe_err[1]);
+
+	char buffer[128];
+	ssize_t n;
+	while((n = read(pipe_out[0], buffer, sizeof buffer)) > 0) {
+		std::cout.write(buffer, n);
+	}
+	std::cout.flush();
+
+	while((n = read(pipe_err[0], buffer, sizeof buffer)) > 0) {
+		std::cerr.write(buffer, n);
+	}
+	std::cerr.flush();
+
+	int wait_status;
+	waitpid(pid, &wait_status, 0);
+	
+	return WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : 1;
+}
+
+std::expected<fs::path, std::string> find_in_path(std::string_view command) {
+
+	const char* start = std::getenv("PATH");
+	if(!start) return std::unexpected("PATH non défini");
+	
+	for(const char* current = start; ; current++) {
+		if(*current != delimiter && *current != '\0') { continue; }
+		if(current != start) {
+			fs::path path;
+			path.assign(start, current); 
+			path /= command;
+
+			std::error_code ec;
+			auto status = fs::status(path, ec);
+			if(!ec
+				&& fs::is_regular_file(status)
+				&& (status.permissions() & (fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec)) != fs::perms::none
+			) {
+				return path;
+			}
+		}
+
+		if(*current == '\0') break;
+		start = current + 1;
+	}
+
+	return std::unexpected("Commande non trouvée");
+}
+
+std::vector<Command> parse_input(const std::string& input) {
+
+	std::vector<Command> commands;
+	Command command;
+	std::string buffer;
+	bool inSingleQuote = false;
+	bool inDoubleQuote = false;
+	bool captureOutput = false;
+	bool escape = false;
+
+	for(char c : input) {
+		if(inSingleQuote) {
+			if(c == '\'') { inSingleQuote = false; }
+			else { buffer += c; }
+		}
+		else if(inDoubleQuote) {
+			if(escape) { 
+				escape = false;
+				if(c != '"' && c != '\\' && c != '$' && c != '`') {
+					buffer += '\\';
+				}
+				buffer += c;
+			}
+			else if(c == '\\') { escape = true; }
+			else if(c == '"') { inDoubleQuote = false;}
+			else { buffer += c; }
+		} 
+		else {
+			if(escape) { escape = false; buffer += c; }
+			else if(c == '\\') { escape = true; }
+			else if(c == '\'') { inSingleQuote = true; }
+			else if(c == '"')  { inDoubleQuote = true; }
+			else if(c == ' ')  { 
+				if(buffer.empty()) { continue; }
+				if(captureOutput) {
+					command.redirection.output = buffer;
+					captureOutput = false;
+					commands.push_back(command);
+					command.clear();
+				}
+				else if(buffer ==  ">" || buffer == "1>"
+					 || buffer == ">>" || buffer == "1>>"
+					 || buffer == "2>" || buffer == "2>>"
+				) {
+					command.redirection = redirection_map.at(buffer);
+					captureOutput = true;
+				}
+				else if(buffer == "|") {
+					commands.push_back(command);
+					command.clear();
+				}
+				else {
+					command.args.push_back(buffer);
+				}
+				buffer.clear();
+			}
+			else { buffer += c; }
+		}
+	}
+
+	if(!buffer.empty()) {
+		if(captureOutput) {
+			command.redirection.output = buffer;
+		}
+		else {
+			command.args.push_back(buffer);
+		}
+	}
+
+	if(!command.args.empty()) {
+		commands.push_back(command);
+	}
+
+	return commands;
 }

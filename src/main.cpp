@@ -19,42 +19,33 @@ int main() {
 		std::string input;
 		std::getline(std::cin, input);
 
-		std::vector<std::string> inputs = parse_input(input);
+		std::vector<Command> inputs = parse_input(input);
+
 		if(inputs.empty()) { continue; }
 		
-		std::string_view command = inputs[0];
+		Command command = inputs[0];
+		
+		if(command.redirection.flux != Redirection::Flux::None) {
+			std::ios::openmode mode = std::ios::out;
+			if(command.redirection.mode == Redirection::Mode::Append)
+				mode |= std::ios::app;
+			else
+				mode |= std::ios::trunc;
 
-		auto argsEnd = inputs.end();
+			out.open(command.redirection.output, mode);
 
-		for(auto it = inputs.begin(); it != inputs.end(); ++it) {
-			if(*it == ">" || *it == "1>") {
-				argsEnd = it;
-				it++;
-				if(it != inputs.end()) {
-					out.open(*it);
-					std::cout.rdbuf(out.rdbuf());
-				}
-				break;
-			}
-			else if(*it == "2>") {
-				argsEnd = it;
-				it++;
-				if(it != inputs.end()) {
-					out.open(*it);
-					std::cerr.rdbuf(out.rdbuf());
-				}
-				break;
-			}
+			if(command.redirection.flux == Redirection::Flux::Stdout)
+				std::cout.rdbuf(out.rdbuf());
+			else
+				std::cerr.rdbuf(out.rdbuf());
 		}
 
-		std::span<std::string> args(inputs.begin(), argsEnd);
-	
-		if(shell::is_builtin(command)) {
-			shell::exec_builtin(args);
+		if(is_builtin(command.args[0])) {
+			exec_builtin(command.args);
 		}
-		else if(auto result = shell::find_in_path(command)) {
+		else if(auto result = find_in_path(command.args[0])) {
 			std::string path = result.value().string();
-			shell::exec_external(path, args);
+			exec_external(path, command.args);
 		}
 		else {
 			std::cerr << input << ": command not found" << std::endl;
@@ -63,6 +54,7 @@ int main() {
 		if(out.is_open()) {
     		out.close();
 		}
+
 		std::cout.rdbuf(coutbuf);
 		std::cerr.rdbuf(coutbuf);
 	}
