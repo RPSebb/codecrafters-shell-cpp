@@ -21,42 +21,44 @@ int main() {
 
 		char* input = readline("$ ");
 
-		std::vector<Command> inputs = parse_input(input);
+		std::vector<Command> commands = parse_input(input);
 
-		if(inputs.empty()) { if(input) free(input); continue; }
+		if(commands.empty()) { if(input) free(input); continue; }
 		
-		Command command = inputs[0];
+		for(Command command : commands) {
+			
+			if(command.redirection.flux != Redirection::Flux::None) {
+				std::ios::openmode mode = std::ios::out;
+				if(command.redirection.mode == Redirection::Mode::Append)
+					mode |= std::ios::app;
+				else
+					mode |= std::ios::trunc;
+	
+				out.open(command.redirection.output, mode);
+	
+				if(command.redirection.flux == Redirection::Flux::Stdout)
+					std::cout.rdbuf(out.rdbuf());
+				else
+					std::cerr.rdbuf(out.rdbuf());
+			}
+	
+			if(is_builtin(command.args[0])) {
+				exec_builtin(command.args);
+			}
+			else if(auto result = find_in_path(command.args[0])) {
+				std::string path = result.value().string();
+				exec_external(path, command.args);
+			}
+			else {
+				std::cerr << input << ": command not found" << std::endl;
+			}
+	
+			if(out.is_open()) out.close();
+	
+			std::cout.rdbuf(coutbuf);
+			std::cerr.rdbuf(coutbuf);
+		}
 		
-		if(command.redirection.flux != Redirection::Flux::None) {
-			std::ios::openmode mode = std::ios::out;
-			if(command.redirection.mode == Redirection::Mode::Append)
-				mode |= std::ios::app;
-			else
-				mode |= std::ios::trunc;
-
-			out.open(command.redirection.output, mode);
-
-			if(command.redirection.flux == Redirection::Flux::Stdout)
-				std::cout.rdbuf(out.rdbuf());
-			else
-				std::cerr.rdbuf(out.rdbuf());
-		}
-
-		if(is_builtin(command.args[0])) {
-			exec_builtin(command.args);
-		}
-		else if(auto result = find_in_path(command.args[0])) {
-			std::string path = result.value().string();
-			exec_external(path, command.args);
-		}
-		else {
-			std::cerr << input << ": command not found" << std::endl;
-		}
-
-		if(out.is_open()) out.close();
 		if(input) free(input);
-
-		std::cout.rdbuf(coutbuf);
-		std::cerr.rdbuf(coutbuf);
 	}
 }
