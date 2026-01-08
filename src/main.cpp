@@ -13,15 +13,16 @@ int main() {
 	std::streambuf* cerrbuf = std::cerr.rdbuf();
 	std::ofstream out;
 
+	rl_completion_append_character = '\0';
+	rl_attempted_completion_function = builtin_completion;
+
 	while(true) {
 
-		std::cout << "$ ";
-		std::string input;
-		std::getline(std::cin, input);
+		char* input = readline("$ ");
 
 		std::vector<Command> inputs = parse_input(input);
 
-		if(inputs.empty()) { continue; }
+		if(inputs.empty()) { if(input) free(input); continue; }
 		
 		Command command = inputs[0];
 		
@@ -51,9 +52,8 @@ int main() {
 			std::cerr << input << ": command not found" << std::endl;
 		}
 
-		if(out.is_open()) {
-    		out.close();
-		}
+		if(out.is_open()) out.close();
+		if(input) free(input);
 
 		std::cout.rdbuf(coutbuf);
 		std::cerr.rdbuf(coutbuf);

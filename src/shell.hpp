@@ -4,6 +4,8 @@
 #include <ranges>
 #include <string_view>
 #include <vector>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 namespace fs = std::filesystem;
 
@@ -52,7 +54,7 @@ int exit(std::span<std::string> args);
 
 std::expected<fs::path, std::string> find_in_path(std::string_view command);
 
-inline std::unordered_map<std::string_view, int(*)(std::span<std::string>)> builtin_functions{
+inline static std::unordered_map<std::string_view, int(*)(std::span<std::string>)> builtin_functions{
 	{"echo", &echo},
 	{"type", &type},
 	{"pwd" ,  &pwd},
@@ -60,7 +62,10 @@ inline std::unordered_map<std::string_view, int(*)(std::span<std::string>)> buil
 	{"exit", &exit}
 };
 
+inline static std::vector<std::string> builtin_names = {"echo", "type", "pwd", "cd", "exit"};
 bool is_builtin(std::string_view name);
 int exec_builtin(std::span<std::string> args);
 int exec_external(std::string path, std::span<std::string> args);
-std::vector<Command> parse_input(const std::string& input);
+// std::vector<Command> parse_input(const std::string& input);
+std::vector<Command> parse_input(const char* input);
+char** builtin_completion(const char* text, int start, int end);

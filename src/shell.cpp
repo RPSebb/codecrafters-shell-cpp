@@ -168,7 +168,8 @@ std::expected<fs::path, std::string> find_in_path(std::string_view command) {
 	return std::unexpected("Commande non trouvée");
 }
 
-std::vector<Command> parse_input(const std::string& input) {
+// std::vector<Command> parse_input(const std::string& input) {
+std::vector<Command> parse_input(const char* input) {
 
 	std::vector<Command> commands;
 	Command command;
@@ -178,7 +179,9 @@ std::vector<Command> parse_input(const std::string& input) {
 	bool captureOutput = false;
 	bool escape = false;
 
-	for(char c : input) {
+	// for(char c : input) {
+	for(const char* p = input; *p; ++p) {
+    	char c = *p;
 		if(inSingleQuote) {
 			if(c == '\'') { inSingleQuote = false; }
 			else { buffer += c; }
@@ -243,3 +246,45 @@ std::vector<Command> parse_input(const std::string& input) {
 
 	return commands;
 }
+
+// state = 0 c'est la premiere fois que l'on recherche ce mot
+// on passe l'index a 0 pour chercher parmis toute la liste
+// a chaque fois que l'on trouve un mot correspond on sort de la fonction
+// state s'incrémente et on appel la fonction de nouveau
+// on reprend la recherche a partir de l'index
+char* builtin_generator(const char* text, int state) {
+    static size_t index;		// garde sa valeur apres appel de fonction
+    if(state == 0) index = 0; 	// premier appel pour ce mot
+
+    while(index < builtin_names.size()) {
+        const std::string& name = builtin_names[index++]; // recupère mot et incrémente index
+        if(name.rfind(text, 0) == 0)  // commence par text
+            return strdup(name.c_str());
+    }
+    return nullptr; // nullptr pour marquer fin de recherche
+}
+
+char** builtin_completion(const char* text, int start, int end) {
+	// appel la fonction de check tant que l'on ne recoit pas un nullptr
+    return rl_completion_matches(text, builtin_generator);
+}
+
+
+// rl_completion_matches might be something like below
+// iterate till we find nullptr
+// if match store word
+// else continue
+
+// char** rl_completion_matches(const char* text, generator) {
+//     vector<char*> matches;
+
+//     for (state = 0; ; ++state) {
+//         char* s = generator(text, state);
+//         if (s == nullptr)
+//             break;
+//         matches.push_back(s);
+//     }
+
+//     matches.push_back(nullptr); // sentinelle finale
+//     return matches_as_char_double_pointer;
+// }
