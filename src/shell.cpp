@@ -139,24 +139,25 @@ int exec_external(std::string path, std::span<std::string> args) {
 	return WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : 1;
 }
 
+bool is_executable(fs::file_status& status) {
+	return (status.permissions() & (fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec)) != fs::perms::none;
+}
+
 std::expected<fs::path, std::string> find_in_path(std::string_view command) {
 
 	const char* start = std::getenv("PATH");
 	if(!start) return std::unexpected("PATH non défini");
 	
 	for(const char* current = start; ; current++) {
-		if(*current != delimiter && *current != '\0') { continue; }
+		if(*current != path_delimiter && *current != '\0') { continue; }
 		if(current != start) {
 			fs::path path;
 			path.assign(start, current); 
 			path /= command;
 
 			std::error_code ec;
-			auto status = fs::status(path, ec);
-			if(!ec
-				&& fs::is_regular_file(status)
-				&& (status.permissions() & (fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec)) != fs::perms::none
-			) {
+			fs::file_status status = fs::status(path, ec);
+			if(!ec && fs::is_regular_file(status) && is_executable(status)) {
 				return path;
 			}
 		}
@@ -247,28 +248,55 @@ std::vector<Command> parse_input(const char* input) {
 	return commands;
 }
 
+void get_env_executables() {
+	const static char* start = std::getenv("PATH");
+
+	if(!start) return;
+
+	std::set<std::string> unique_execs;
+	unique_execs.insert(builtin_names.begin(), builtin_names.end());
+
+	for(const char* current = start; ; current++) {
+		if(*current != path_delimiter && *current != '\0') { continue; }
+		if(current != start) {
+			std::string path(start, current);
+
+			for(std::error_code ec; const auto& entry : fs::directory_iterator(path, ec)) {
+				fs::file_status status = fs::status(entry.path(), ec);
+				if(!ec && entry.is_regular_file() && is_executable(status)) {
+					unique_execs.insert(entry.path().filename().string());
+				}
+			}
+		}
+
+		if(*current == '\0') break;
+		start = current + 1;
+	}
+
+	executables.assign(unique_execs.begin(), unique_execs.end());
+}
+
 // state = 0 c'est la premiere fois que l'on recherche ce mot
 // on passe l'index a 0 pour chercher parmis toute la liste
 // a chaque fois que l'on trouve un mot correspond on sort de la fonction
 // state s'incrémente et on appel la fonction de nouveau
 // on reprend la recherche a partir de l'index
-char* builtin_generator(const char* text, int state) {
+char* executable_generator(const char* text, int state) {
     static size_t index;		// garde sa valeur apres appel de fonction
     if(state == 0) index = 0; 	// premier appel pour ce mot
 
-    while(index < builtin_names.size()) {
-        const std::string& name = builtin_names[index++]; // recupère mot et incrémente index
-        if(name.rfind(text, 0) == 0)  // commence par text
+    while(index < executables.size()) {
+        const std::string& name = executables[index++]; // recupère mot et incrémente index
+        if(name.rfind(text, 0) == 0)
             return strdup(name.c_str());
     }
-    return nullptr; // nullptr pour marquer fin de recherche
+    return nullptr;
 }
 
 char** builtin_completion(const char* text, int start, int end) {
 	// appel la fonction de check tant que l'on ne recoit pas un nullptr
-    return rl_completion_matches(text, builtin_generator);
+	return rl_completion_matches(text, executable_generator);
 }
-
 
 // rl_completion_matches might be something like below
 // iterate till we find nullptr

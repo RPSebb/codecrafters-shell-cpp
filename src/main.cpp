@@ -15,6 +15,7 @@ int main() {
 
 	rl_completion_append_character = '\0';
 	rl_attempted_completion_function = builtin_completion;
+	get_env_executables();
 
 	while(true) {
 

@@ -6,13 +6,14 @@
 #include <vector>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <set>
 
 namespace fs = std::filesystem;
 
 #ifdef _WIN32
-	static constexpr char delimiter = ';';
+	static constexpr char path_delimiter = ';';
 #else
-	static constexpr char delimiter = ':';
+	static constexpr char path_delimiter = ':';
 #endif
 
 struct Redirection {
@@ -62,10 +63,12 @@ inline static std::unordered_map<std::string_view, int(*)(std::span<std::string>
 	{"exit", &exit}
 };
 
-inline static std::vector<std::string> builtin_names = {"echo", "type", "pwd", "cd", "exit"};
+inline static const std::vector<std::string> builtin_names = {"echo", "type", "pwd", "cd", "exit"};
+inline std::vector<std::string> executables;
+
 bool is_builtin(std::string_view name);
 int exec_builtin(std::span<std::string> args);
 int exec_external(std::string path, std::span<std::string> args);
-// std::vector<Command> parse_input(const std::string& input);
 std::vector<Command> parse_input(const char* input);
 char** builtin_completion(const char* text, int start, int end);
+void get_env_executables();
