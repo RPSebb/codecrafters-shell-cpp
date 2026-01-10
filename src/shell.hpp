@@ -19,7 +19,6 @@ namespace fs = std::filesystem;
 enum class FD { Stdout, Stderr, None };
 enum class Mode { Trunc, Append };
 
-
 static const std::unordered_map<std::string, FD> fd_map = {
 	{">",  	FD::Stdout},
 	{"1>",  FD::Stdout},
@@ -52,32 +51,30 @@ struct Command {
 	}
 };
 
-// BUILTIN
-int echo(std::span<std::string> args);
-int type(std::span<std::string> args);
-int pwd (std::span<std::string> args);
 int cd  (std::span<std::string> args);
+int echo(std::span<std::string> args);
 int exit(std::span<std::string> args);
-//
-
-std::expected<fs::path, std::string> find_in_path(std::string_view command);
+int history(std::span<std::string> args);
+int pwd (std::span<std::string> args);
+int type(std::span<std::string> args);
 
 inline static std::unordered_map<std::string_view, int(*)(std::span<std::string>)> builtin_functions{
-	{"echo", &echo},
-	{"type", &type},
-	{"pwd" ,  &pwd},
-	{"cd"  ,   &cd},
-	{"exit", &exit}
+	{"cd"  ,   	&cd},
+	{"echo", 	&echo},
+	{"exit", 	&exit},
+	{"history", &history},
+	{"pwd" ,  	&pwd},
+	{"type", 	&type}
 };
 
 inline static const std::vector<std::string> builtin_names = {"echo", "type", "pwd", "cd", "exit"};
 inline std::vector<std::string> executables;
+inline std::vector<std::string> command_history;
 
+std::expected<fs::path, std::string> find_in_path(std::string_view command);
+void record_input(std::string input);
 bool is_builtin(std::string_view name);
-// int exec_commands(std::span<Command> commands);
-int exec_commands_full(std::span<Command> commands);
-int exec_builtin(std::span<std::string> args);
-// int exec_external(std::string& path, std::span<std::string> args);
+int exec_commands(std::span<Command> commands);
 std::vector<Command> parse_input(const char* input);
 char** builtin_completion(const char* text, int start, int end);
 void get_env_executables();
