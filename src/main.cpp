@@ -16,12 +16,13 @@ int main() {
 	while(true) {
 
 		char* input = readline("$ ");
+		record_input(input);
+
 		std::vector<Command> commands = parse_input(input);
 
 		if(commands.empty()) { if(input) free(input); continue; }
 		
 		exec_commands(commands);
-		record_input(input);
 		if(input) free(input);
 	}
 }
