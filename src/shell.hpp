@@ -16,32 +16,39 @@ namespace fs = std::filesystem;
 	static constexpr char path_delimiter = ':';
 #endif
 
-struct Redirection {
-	enum class Flux { Stdout, Stderr, None };
-	enum class Mode { Trunc, Append };
+enum class FD { Stdout, Stderr, None };
+enum class Mode { Trunc, Append };
 
-	Flux flux;
-	Mode mode;
-	std::string output = "";
+
+static const std::unordered_map<std::string, FD> fd_map = {
+	{">",  	FD::Stdout},
+	{"1>",  FD::Stdout},
+	{">>",  FD::Stdout},
+	{"1>>", FD::Stdout},
+	{"2>",  FD::Stderr},
+	{"2>>", FD::Stderr}
 };
 
-static const std::unordered_map<std::string, Redirection> redirection_map = {
-	{">",  	Redirection{ Redirection::Flux::Stdout, Redirection::Mode::Trunc  }},
-	{"1>",  Redirection{ Redirection::Flux::Stdout, Redirection::Mode::Trunc  }},
-	{">>",  Redirection{ Redirection::Flux::Stdout, Redirection::Mode::Append }},
-	{"1>>", Redirection{ Redirection::Flux::Stdout, Redirection::Mode::Append }},
-	{"2>",  Redirection{ Redirection::Flux::Stderr, Redirection::Mode::Trunc  }},
-	{"2>>", Redirection{ Redirection::Flux::Stderr, Redirection::Mode::Append }}
+static const std::unordered_map<std::string, Mode> mode_map = {
+	{">",  	Mode::Trunc  },
+	{"1>",  Mode::Trunc  },
+	{">>",  Mode::Append },
+	{"1>>", Mode::Append },
+	{"2>",  Mode::Trunc  },
+	{"2>>", Mode::Append }
 };
 
 struct Command {
 	std::vector<std::string> args;
-	Redirection redirection = Redirection{ Redirection::Flux::None };
+	FD fd = FD::None;
+	Mode mode = Mode::Trunc;
+	std::string file = "";
 
 	void clear() {
 		args.clear();
-		redirection.flux = Redirection::Flux::None;
-		redirection.output.clear();
+		fd = FD::None;
+		mode = Mode::Trunc;
+		file.clear();
 	}
 };
 
@@ -67,8 +74,10 @@ inline static const std::vector<std::string> builtin_names = {"echo", "type", "p
 inline std::vector<std::string> executables;
 
 bool is_builtin(std::string_view name);
+// int exec_commands(std::span<Command> commands);
+int exec_commands_full(std::span<Command> commands);
 int exec_builtin(std::span<std::string> args);
-int exec_external(std::string path, std::span<std::string> args);
+// int exec_external(std::string& path, std::span<std::string> args);
 std::vector<Command> parse_input(const char* input);
 char** builtin_completion(const char* text, int start, int end);
 void get_env_executables();

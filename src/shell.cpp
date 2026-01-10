@@ -3,6 +3,8 @@
 #include <iostream>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <spawn.h>
+#include <sys/fcntl.h>
 
 int echo(std::span<std::string> args) {
 	std::cout << join(args, " ", 1) << std::endl;
@@ -207,7 +209,7 @@ std::vector<Command> parse_input(const char* input) {
 			else if(c == ' ')  { 
 				if(buffer.empty()) { continue; }
 				if(captureOutput) {
-					command.redirection.output = buffer;
+					command.file = buffer;
 					captureOutput = false;
 					commands.push_back(command);
 					command.clear();
@@ -216,7 +218,8 @@ std::vector<Command> parse_input(const char* input) {
 					 || buffer == ">>" || buffer == "1>>"
 					 || buffer == "2>" || buffer == "2>>"
 				) {
-					command.redirection = redirection_map.at(buffer);
+					command.fd = fd_map.at(buffer);
+					command.mode = mode_map.at(buffer);
 					captureOutput = true;
 				}
 				else if(buffer == "|") {
@@ -234,7 +237,7 @@ std::vector<Command> parse_input(const char* input) {
 
 	if(!buffer.empty()) {
 		if(captureOutput) {
-			command.redirection.output = buffer;
+			command.file = buffer;
 		}
 		else {
 			command.args.push_back(buffer);
@@ -316,3 +319,77 @@ char** builtin_completion(const char* text, int start, int end) {
 //     matches.push_back(nullptr); // sentinelle finale
 //     return matches_as_char_double_pointer;
 // }
+
+int exec_commands_full(std::span<Command> commands) {
+
+	int p[2];
+    int previous_out = -1;
+    std::vector<pid_t> pids;
+
+	for(int i = 0; i < commands.size(); ++i) {
+        Command& command = commands[i];
+
+        if(is_builtin(command.args[0]) && commands.size() == 1) {
+            builtin_functions[command.args[0]](command.args);
+			break;
+        }
+
+        bool first = (i == 0);
+        bool last = (i == commands.size() - 1);
+
+        if(!last) { pipe(p); }
+
+        pid_t pid = fork();
+
+        if(pid == 0) {
+            if(i > 0) {
+                dup2(previous_out, STDIN_FILENO);
+                close(previous_out);
+            }
+            if(command.fd != FD::None) {
+                int flux = command.fd == FD::Stdout ? STDOUT_FILENO : STDERR_FILENO;
+                int mode = command.mode == Mode::Append ? O_APPEND : O_TRUNC;
+                int fd = open(command.file.c_str(), O_WRONLY | O_CREAT | mode, 0644);
+                dup2(fd, flux);
+                close(fd);
+            }
+            if(i < commands.size() - 1) {
+                close(p[0]);
+                dup2(p[1], STDOUT_FILENO);
+                close(p[1]);
+            }
+
+            if(is_builtin(command.args[0])) {
+                builtin_functions[command.args[0]](command.args);
+                _exit(0);
+            } 
+            else if(auto result = find_in_path(command.args[0])) {
+				std::string path = result.value().string();
+                std::vector<char *> args;
+                for(std::string& arg : command.args) {
+                    args.push_back(arg.data());
+                }
+                args.push_back(nullptr);
+                execv(path.c_str(), args.data());
+            } 
+            _exit(127);
+        }
+        else {
+            pids.push_back(pid);
+            if(!first) {
+                close(previous_out);
+            }
+            
+            if(!last) {
+                close(p[1]);
+                previous_out = p[0];
+            }
+        }
+    }
+
+    for(pid_t pid : pids) {
+        waitpid(pid, NULL, 0);
+    }
+
+    return 0;
+}
