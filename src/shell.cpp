@@ -330,7 +330,21 @@ int exec_commands_full(std::span<Command> commands) {
         Command& command = commands[i];
 
         if(is_builtin(command.args[0]) && commands.size() == 1) {
+			int saved = -1;
+			int flux = -1;
+			if(command.fd != FD::None) {
+				flux = command.fd == FD::Stdout ? STDOUT_FILENO : STDERR_FILENO;
+				saved = dup(flux);
+                int mode = command.mode == Mode::Append ? O_APPEND : O_TRUNC;
+                int fd = open(command.file.c_str(), O_WRONLY | O_CREAT | mode, 0644);
+                dup2(fd, flux);
+                close(fd);
+            }
             builtin_functions[command.args[0]](command.args);
+			if(flux != -1) {
+				dup2(saved, flux);
+				close(saved);
+			}
 			break;
         }
 
