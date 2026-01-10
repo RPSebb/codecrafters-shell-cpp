@@ -385,7 +385,10 @@ int exec_commands_full(std::span<Command> commands) {
                 }
                 args.push_back(nullptr);
                 execv(path.c_str(), args.data());
-            } 
+            }
+			else {
+				std::cerr << command.args[0] + ": command not found" << std::endl;
+			}
             _exit(127);
         }
         else {
