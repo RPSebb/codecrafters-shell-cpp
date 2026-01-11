@@ -16,7 +16,8 @@ int main() {
 	while(true) {
 
 		char* input = readline("$ ");
-		record_input(input);
+		// record_input(input);
+		if(*input) add_history(input);
 
 		std::vector<Command> commands = parse_input(input);
 

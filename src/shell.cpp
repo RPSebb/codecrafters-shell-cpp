@@ -27,6 +27,25 @@ int exit(std::span<std::string> args) {
 	return 0;
 }
 
+// int history(std::span<std::string> args) {
+// 	int quantity = 5;
+// 	if(args.size() > 1) {
+// 		int q = 0;
+// 		auto [ptr, ec] = std::from_chars(args[1].data(), args[1].data() + args[1].size(), q);
+// 		if(ec == std::errc{}) {
+// 			if(q > 0) quantity = q;
+// 		}
+// 	}
+
+// 	int size = static_cast<int>(command_history.size());
+// 	int i = size - std::min(size, quantity);
+
+// 	for(; i < size && quantity > 0; ++i, --quantity) {
+// 		std::cout << "  " << i << ' ' << command_history[i] << std::endl;
+// 	}
+// 	return 0;
+// }
+
 int history(std::span<std::string> args) {
 	int quantity = 5;
 	if(args.size() > 1) {
@@ -37,11 +56,14 @@ int history(std::span<std::string> args) {
 		}
 	}
 
-	int size = static_cast<int>(command_history.size());
-	int i = size - std::min(size, quantity);
+	int fin = history_base + history_length;
+	int i = fin - std::min(fin, quantity);
 
-	for(; i < size && quantity > 0; ++i, --quantity) {
-		std::cout << "  " << i << ' ' << command_history[i] << std::endl;
+	for(; i < fin && quantity > 0; ++i, --quantity) {
+		HIST_ENTRY *entree = history_get(i);
+		if(entree != NULL) {
+            printf("%d %s\n", i, entree->line);
+        }
 	}
 	return 0;
 }

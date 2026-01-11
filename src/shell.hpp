@@ -67,7 +67,7 @@ inline static std::unordered_map<std::string_view, int(*)(std::span<std::string>
 	{"type", 	&type}
 };
 
-inline static const std::vector<std::string> builtin_names = {"echo", "type", "pwd", "cd", "exit"};
+inline static const std::vector<std::string> builtin_names = {"cd", "echo", "exit", "history", "pwd", "type"};
 inline std::vector<std::string> executables;
 inline std::vector<std::string> command_history;
 
