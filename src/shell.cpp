@@ -5,6 +5,7 @@
 #include <sys/wait.h>
 #include <spawn.h>
 #include <sys/fcntl.h>
+#include <charconv>
 
 int cd(std::span<std::string> args) {
 
@@ -27,8 +28,20 @@ int exit(std::span<std::string> args) {
 }
 
 int history(std::span<std::string> args) {
-	for(int i = 0; i < command_history.size(); ++i) {
-		std::cout << i << ' ' << command_history[i] << std::endl;
+	int quantity = 5;
+	if(args.size() > 1) {
+		int q = 0;
+		auto [ptr, ec] = std::from_chars(args[1].data(), args[1].data() + args[1].size(), q);
+		if(ec == std::errc{}) {
+			if(q > 0) quantity = q;
+		}
+	}
+
+	int size = static_cast<int>(command_history.size());
+	int i = size - std::min(size, quantity);
+
+	for(; i < size && quantity > 0; ++i, --quantity) {
+		std::cout << "  " << i << ' ' << command_history[i] << std::endl;
 	}
 	return 0;
 }
