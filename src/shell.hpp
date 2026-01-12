@@ -89,7 +89,7 @@ std::expected<fs::path, std::string> find_in_path(std::string_view command);
     #define write_history(path) write_history_apple(path)
 #endif
 
-int append_history(int quantity, std::string_view filename);
+int _append_history(int quantity, std::string_view filename);
 
-#undef append_history
-#define append_history(nelements, path) append_history(nelements, path)
+// #undef append_history
+// #define append_history(nelements, path) append_history(nelements, path)

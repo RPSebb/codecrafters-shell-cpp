@@ -53,7 +53,7 @@ int write_history_apple(std::string_view filename) {
 
 #endif
 
-int append_history(int quantity, std::string_view filename) {
+int _append_history(int quantity, std::string_view filename) {
 	std::ofstream out(filename.data(), std::ios::out | std::ios::app);
     if(!out) return -1;
 
@@ -90,7 +90,7 @@ int history(std::span<std::string> args) {
 			return write_history(arg.data());
 		}
 		else if(append_to_file) {
-			return append_history(history_length, arg.data());
+			return _append_history(history_length, arg.data());
 		}
 		else if(arg == "-r") {
 			read_from_file = true;

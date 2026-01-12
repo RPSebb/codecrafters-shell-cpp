@@ -16,7 +16,9 @@ int main() {
 	get_env_executables();
 
 	const char* histfile = std::getenv("HISTFILE");
-	read_history(histfile);
+	if(histfile) {
+		read_history(histfile);
+	}
 
 	while(true) {
 
