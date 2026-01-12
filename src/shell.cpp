@@ -28,18 +28,66 @@ int exit(std::span<std::string> args) {
 	return 0;
 }
 
+#if defined(__APPLE__) && defined(__MACH__)
+int read_history_apple(std::string_view filename) {
+	std::ifstream file(filename.data());
+	std::string line;
+	while(std::getline(file, line)) {
+		if(!line.empty())
+		add_history(line.c_str());
+	}
+	file.close();
+	return 0;
+}
+
+int write_history_apple(std::string_view filename) {
+	std::ofstream out(filename.data(), std::ios::out);
+    if(!out) return -1;
+
+    for(int i = history_base; i < history_base + history_length; ++i) {
+        HIST_ENTRY* entry = history_get(i);
+        if(entry && entry->line && *entry->line) {
+            out << entry->line << '\n';
+        }
+    }
+	out.close();
+    return 0;
+}
+
+#define read_history(path) read_history_apple(path)
+#define write_history(path) write_history_apple(path)
+#endif
+
+int show_history(int& fin, int& quantity) {
+	int i = fin - std::min(fin, quantity);
+	for(; i < fin && quantity > 0; ++i, --quantity) {
+		HIST_ENTRY *entree = history_get(i);
+		if(entree != NULL) {
+            printf("    %d %s\n", i, entree->line);
+        }
+	}
+	return 0;
+}
+
 int history(std::span<std::string> args) {
 	int quantity = 5;
 	
-	bool captureFile = false;
+	bool appendFile = false;
+	bool writeFile = false;
+
 	for(int i = 1; i < args.size(); ++i) {
 		std::string_view arg = args[i];
-		if(captureFile) {
-			using_history();
+		if(appendFile) {
 			return read_history(arg.data());
 		}
+		else if(writeFile) {
+			return write_history(arg.data());
+		}
 		else if(arg == "-r") {
-			captureFile = true;
+			appendFile = true;
+		}
+		else if(arg == "-w") {
+			writeFile = true;
 		}
 		else {
 			int q = 0;
@@ -51,15 +99,7 @@ int history(std::span<std::string> args) {
 	}
 
 	int fin = history_base + history_length;
-	int i = fin - std::min(fin, quantity);
-
-	for(; i < fin && quantity > 0; ++i, --quantity) {
-		HIST_ENTRY *entree = history_get(i);
-		if(entree != NULL) {
-            printf("    %d %s\n", i, entree->line);
-        }
-	}
-	return 0;
+	return show_history(fin, quantity);
 }
 
 int pwd(std::span<std::string> args) {
