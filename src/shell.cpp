@@ -39,8 +39,8 @@ int read_history_apple(std::string_view filename) {
 	return 0;
 }
 
-int write_history_mode(std::string_view filename, std::ios_base::openmode mode) {
-	std::ofstream out(filename.data(), std::ios::out | mode);
+int write_history_apple(std::string_view filename) {
+	std::ofstream out(filename.data(), std::ios::out | std::ios::trunc);
     if(!out) return -1;
 
 	int index = history_base;
@@ -51,18 +51,22 @@ int write_history_mode(std::string_view filename, std::ios_base::openmode mode) 
     return 0;
 }
 
-int write_history_apple(std::string_view filename) {
-    return write_history_mode(filename, std::ios::trunc);
-}
+int append_history_apple(int quantity, std::string_view filename) {
+	std::ofstream out(filename.data(), std::ios::out | std::ios::app);
+    if(!out) return -1;
 
-int append_history_apple(std::string_view filename) {
-    return write_history_mode(filename, std::ios::app);
+    int index = history_base + history_length - std::min(history_length, quantity);
+	while(const HIST_ENTRY* entry = history_get(index)) {
+		out << entry->line << '\n';
+		++index;
+	}
+	return 0;
 }
 
 
 #define read_history(path) read_history_apple(path)
 #define write_history(path) write_history_apple(path)
-#define append_history(path) append_history_apple(path)
+#define append_history(nelements, path) append_history_apple(nelements, path)
 #endif
 
 int show_history(int& quantity) {
@@ -90,7 +94,7 @@ int history(std::span<std::string> args) {
 			return write_history(arg.data());
 		}
 		else if(append_to_file) {
-			return append_history(arg.data());
+			return append_history(history_length, arg.data());
 		}
 		else if(arg == "-r") {
 			read_from_file = true;
