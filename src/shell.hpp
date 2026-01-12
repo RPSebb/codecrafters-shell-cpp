@@ -4,8 +4,8 @@
 #include <ranges>
 #include <string_view>
 #include <vector>
-// #include <readline/readline.h>
-#include <readline/history.h>
+#include <readline/readline.h>
+// #include <readline/history.h>
 #include <set>
 
 namespace fs = std::filesystem;
