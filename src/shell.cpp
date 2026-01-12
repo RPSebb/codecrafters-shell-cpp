@@ -24,6 +24,10 @@ int echo(std::span<std::string> args) {
 }
 
 int exit(std::span<std::string> args) {
+	const char* histfile = std::getenv("HISTFILE");
+	if(histfile) {
+		write_history(histfile);
+	}
 	std::exit(0);
 	return 0;
 }
@@ -90,7 +94,7 @@ int history(std::span<std::string> args) {
 			return write_history(arg.data());
 		}
 		else if(append_to_file) {
-			return _append_history(history_length, arg.data());
+			return append_history(history_length, arg.data());
 		}
 		else if(arg == "-r") {
 			read_from_file = true;
