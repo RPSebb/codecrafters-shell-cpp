@@ -9,9 +9,14 @@ int main() {
 	std::cout << std::unitbuf;
 	std::cerr << std::unitbuf;
 
+	using_history();
+
 	rl_completion_append_character = '\0';
 	rl_attempted_completion_function = builtin_completion;
 	get_env_executables();
+
+	const char* histfile = std::getenv("HISTFILE");
+	read_history(histfile);
 
 	while(true) {
 

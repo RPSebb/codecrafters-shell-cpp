@@ -28,8 +28,6 @@ int exit(std::span<std::string> args) {
 	return 0;
 }
 
-inline int history_index = history_base;
-
 #if defined(__APPLE__) && defined(__MACH__)
 int read_history_apple(std::string_view filename) {
 	std::ifstream file(filename.data());
@@ -53,25 +51,9 @@ int write_history_apple(std::string_view filename) {
     return 0;
 }
 
-int append_history_apple(int quantity, std::string_view filename) {
-	std::ofstream out(filename.data(), std::ios::out | std::ios::app);
-    if(!out) return -1;
-
-    // int index = history_base + history_length - std::min(history_length, quantity);
-	while(const HIST_ENTRY* entry = history_get(history_index)) {
-		out << entry->line << '\n';
-		++history_index;
-	}
-	return 0;
-}
-
-
-#define read_history(path) read_history_apple(path)
-#define write_history(path) write_history_apple(path)
-#define append_history(nelements, path) append_history_apple(nelements, path)
 #endif
 
-int append_history_(int quantity, std::string_view filename) {
+int append_history(int quantity, std::string_view filename) {
 	std::ofstream out(filename.data(), std::ios::out | std::ios::app);
     if(!out) return -1;
 
@@ -108,7 +90,7 @@ int history(std::span<std::string> args) {
 			return write_history(arg.data());
 		}
 		else if(append_to_file) {
-			return append_history_(history_length, arg.data());
+			return append_history(history_length, arg.data());
 		}
 		else if(arg == "-r") {
 			read_from_file = true;

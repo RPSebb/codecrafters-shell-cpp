@@ -69,6 +69,7 @@ inline std::unordered_map<std::string_view, int(*)(std::span<std::string>)> buil
 
 inline const std::vector<std::string> builtin_names = {"cd", "echo", "exit", "history", "pwd", "type"};
 inline std::vector<std::string> executables;
+inline int history_index = history_base;
 
 void get_env_executables();
 bool is_builtin(std::string_view name);
@@ -76,3 +77,19 @@ int exec_commands(std::span<Command> commands);
 std::vector<Command> parse_input(const char* input);
 char** builtin_completion(const char* text, int start, int end);
 std::expected<fs::path, std::string> find_in_path(std::string_view command);
+
+#if defined(__APPLE__) && defined(__MACH__)
+    int read_history_apple(std::string_view filename);
+    int write_history_apple(std::string_view filename);
+
+    #undef read_history
+    #define read_history(path) read_history_apple(path)
+
+    #undef write_history
+    #define write_history(path) write_history_apple(path)
+#endif
+
+int append_history(int quantity, std::string_view filename);
+
+#undef append_history
+#define append_history(nelements, path) append_history(nelements, path)
