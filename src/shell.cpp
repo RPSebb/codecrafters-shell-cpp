@@ -31,40 +31,45 @@ int exit(std::span<std::string> args) {
 #if defined(__APPLE__) && defined(__MACH__)
 int read_history_apple(std::string_view filename) {
 	std::ifstream file(filename.data());
-	std::string line;
-	while(std::getline(file, line)) {
+	for(std::string line; std::getline(file, line);) {
 		if(!line.empty())
-		add_history(line.c_str());
+			add_history(line.c_str());
 	}
-	file.close();
+
 	return 0;
 }
 
-int write_history_apple(std::string_view filename) {
-	std::ofstream out(filename.data(), std::ios::out);
+int write_history_mode(std::string_view filename, std::ios_base::openmode mode) {
+	std::ofstream out(filename.data(), std::ios::out | mode);
     if(!out) return -1;
 
-    for(int i = history_base; i < history_base + history_length; ++i) {
-        HIST_ENTRY* entry = history_get(i);
-        if(entry && entry->line && *entry->line) {
-            out << entry->line << '\n';
-        }
-    }
-	out.close();
+	int index = history_base;
+	while(const HIST_ENTRY* entry = history_get(index++)) {
+		out << entry->line << '\n';
+	}
+
     return 0;
 }
 
+int write_history_apple(std::string_view filename) {
+    return write_history_mode(filename, std::ios::trunc);
+}
+
+int append_history_apple(std::string_view filename) {
+    return write_history_mode(filename, std::ios::app);
+}
+
+
 #define read_history(path) read_history_apple(path)
 #define write_history(path) write_history_apple(path)
+#define append_history(path) append_history_apple(path)
 #endif
 
-int show_history(int& fin, int& quantity) {
-	int i = fin - std::min(fin, quantity);
-	for(; i < fin && quantity > 0; ++i, --quantity) {
-		HIST_ENTRY *entree = history_get(i);
-		if(entree != NULL) {
-            printf("    %d %s\n", i, entree->line);
-        }
+int show_history(int& quantity) {
+	int index = history_base + history_length - std::min(history_length, quantity);
+	while(const HIST_ENTRY* entry = history_get(index)) {
+		printf("    %d %s\n", index, entry->line);
+		++index;
 	}
 	return 0;
 }
@@ -72,22 +77,29 @@ int show_history(int& fin, int& quantity) {
 int history(std::span<std::string> args) {
 	int quantity = 5;
 	
-	bool appendFile = false;
-	bool writeFile = false;
+	bool read_from_file = false;
+	bool append_to_file = false;
+	bool write_to_file = false;
 
 	for(int i = 1; i < args.size(); ++i) {
 		std::string_view arg = args[i];
-		if(appendFile) {
+		if(read_from_file) {
 			return read_history(arg.data());
 		}
-		else if(writeFile) {
+		else if(write_to_file) {
 			return write_history(arg.data());
 		}
+		else if(append_to_file) {
+			return append_history(arg.data());
+		}
 		else if(arg == "-r") {
-			appendFile = true;
+			read_from_file = true;
 		}
 		else if(arg == "-w") {
-			writeFile = true;
+			write_to_file = true;
+		}
+		else if(arg == "-a") {
+			append_to_file = true;
 		}
 		else {
 			int q = 0;
@@ -98,8 +110,7 @@ int history(std::span<std::string> args) {
 		}
 	}
 
-	int fin = history_base + history_length;
-	return show_history(fin, quantity);
+	return show_history(quantity);
 }
 
 int pwd(std::span<std::string> args) {
