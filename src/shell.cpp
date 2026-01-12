@@ -6,6 +6,7 @@
 #include <spawn.h>
 #include <sys/fcntl.h>
 #include <charconv>
+#include <fstream>
 
 int cd(std::span<std::string> args) {
 
@@ -27,35 +28,32 @@ int exit(std::span<std::string> args) {
 	return 0;
 }
 
-// int history(std::span<std::string> args) {
-// 	int quantity = 5;
-// 	if(args.size() > 1) {
-// 		int q = 0;
-// 		auto [ptr, ec] = std::from_chars(args[1].data(), args[1].data() + args[1].size(), q);
-// 		if(ec == std::errc{}) {
-// 			if(q > 0) quantity = q;
-// 		}
-// 	}
-
-// 	int size = static_cast<int>(command_history.size());
-// 	int i = size - std::min(size, quantity);
-
-// 	for(; i < size && quantity > 0; ++i, --quantity) {
-// 		std::cout << "  " << i << ' ' << command_history[i] << std::endl;
-// 	}
-// 	return 0;
-// }
-
 int history(std::span<std::string> args) {
+	std::string file = "";
 	int quantity = 5;
-	if(args.size() > 1) {
-		int q = 0;
-		auto [ptr, ec] = std::from_chars(args[1].data(), args[1].data() + args[1].size(), q);
-		if(ec == std::errc{}) {
-			if(q > 0) quantity = q;
+	
+	bool captureFile = false;
+	for(int i = 1; i < args.size(); ++i) {
+		std::string_view arg = args[i];
+		if(captureFile) {
+			file = arg;
+			captureFile = false;
+		}
+		else if(arg == "-r") {
+			captureFile = true;
+		}
+		else {
+			int q = 0;
+			auto [ptr, ec] = std::from_chars(args[1].data(), args[1].data() + args[1].size(), q);
+			if(ec == std::errc{}) {
+				if(q > 0) quantity = q;
+			}
 		}
 	}
 
+	if(!file.empty()) { read_history(file.data()); }
+	// using_history();
+	// read_history("log.txt");
 	int fin = history_base + history_length;
 	int i = fin - std::min(fin, quantity);
 
@@ -90,10 +88,6 @@ int type(std::span<std::string> args) {
 	
 	std::cout << message << std::endl;
 	return 0;
-}
-
-void record_input(std::string input) {
-	command_history.push_back(input);
 }
 
 bool is_builtin(std::string_view name) {
