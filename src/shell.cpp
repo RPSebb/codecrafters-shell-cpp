@@ -29,16 +29,14 @@ int exit(std::span<std::string> args) {
 }
 
 int history(std::span<std::string> args) {
-	std::string file = "";
 	int quantity = 5;
 	
 	bool captureFile = false;
 	for(int i = 1; i < args.size(); ++i) {
 		std::string_view arg = args[i];
 		if(captureFile) {
-			file = arg;
 			using_history();
-			return read_history("log.txt");
+			return read_history(arg.data());
 		}
 		else if(arg == "-r") {
 			captureFile = true;
@@ -58,7 +56,7 @@ int history(std::span<std::string> args) {
 	for(; i < fin && quantity > 0; ++i, --quantity) {
 		HIST_ENTRY *entree = history_get(i);
 		if(entree != NULL) {
-            printf("%d %s\n", i, entree->line);
+            printf("    %d %s\n", i, entree->line);
         }
 	}
 	return 0;
