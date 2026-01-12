@@ -37,7 +37,8 @@ int history(std::span<std::string> args) {
 		std::string_view arg = args[i];
 		if(captureFile) {
 			file = arg;
-			captureFile = false;
+			using_history();
+			return read_history("log.txt");
 		}
 		else if(arg == "-r") {
 			captureFile = true;
@@ -51,9 +52,6 @@ int history(std::span<std::string> args) {
 		}
 	}
 
-	if(!file.empty()) { read_history(file.data()); }
-	// using_history();
-	// read_history("log.txt");
 	int fin = history_base + history_length;
 	int i = fin - std::min(fin, quantity);
 
