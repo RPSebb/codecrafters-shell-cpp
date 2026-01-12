@@ -35,12 +35,15 @@ int exit(std::span<std::string> args) {
 #if defined(__APPLE__) && defined(__MACH__)
 int read_history_apple(std::string_view filename) {
 	std::ifstream file(filename.data());
+	int count = 0;
 	for(std::string line; std::getline(file, line);) {
-		if(!line.empty())
+		if(!line.empty()) {
 			add_history(line.c_str());
+			++count;
+		}
 	}
 
-	return 0;
+	return count;
 }
 
 int write_history_apple(std::string_view filename) {
