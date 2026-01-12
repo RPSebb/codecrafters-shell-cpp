@@ -79,7 +79,7 @@ int show_history(int& quantity) {
 }
 
 int history(std::span<std::string> args) {
-	int quantity = 5;
+	int quantity = history_length;
 	
 	bool read_from_file = false;
 	bool append_to_file = false;
