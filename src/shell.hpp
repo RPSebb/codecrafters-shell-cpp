@@ -70,6 +70,7 @@ inline std::unordered_map<std::string_view, int(*)(std::span<std::string>)> buil
 inline const std::vector<std::string> builtin_names = {"cd", "echo", "exit", "history", "pwd", "type"};
 inline std::vector<std::string> executables;
 inline int history_index = history_base;
+inline int history_exit_index = history_base;
 
 void get_env_executables();
 bool is_builtin(std::string_view name);

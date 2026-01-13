@@ -17,7 +17,7 @@ int main() {
 
 	const char* histfile = std::getenv("HISTFILE");
 	if(histfile) {
-		history_index = read_history(histfile);
+		history_exit_index = read_history(histfile);
 	}
 
 	while(true) {

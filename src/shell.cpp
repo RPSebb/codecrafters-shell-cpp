@@ -26,6 +26,7 @@ int echo(std::span<std::string> args) {
 int exit(std::span<std::string> args) {
 	const char* histfile = std::getenv("HISTFILE");
 	if(histfile) {
+		history_index = history_exit_index;
 		append_history(0, histfile);
 	}
 	std::exit(0);
