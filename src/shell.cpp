@@ -44,7 +44,7 @@ int read_history_apple(std::string_view filename) {
 		}
 	}
 
-	return count;
+	return count + 1;
 }
 
 int write_history_apple(std::string_view filename) {
