@@ -27,14 +27,13 @@ int exit(std::span<std::string> args) {
 	const char* histfile = std::getenv("HISTFILE");
 	if(histfile) {
 		history_index = history_exit_index;
-		append_history(0, histfile);
+		_append_history(0, histfile);
 	}
 	std::exit(0);
 	return 0;
 }
 
-#if defined(__APPLE__) && defined(__MACH__)
-int read_history_apple(std::string_view filename) {
+int _read_history(std::string_view filename) {
 	std::ifstream file(filename.data());
 	int count = 0;
 	for(std::string line; std::getline(file, line);) {
@@ -46,6 +45,7 @@ int read_history_apple(std::string_view filename) {
 
 	return count + 1;
 }
+#if defined(__APPLE__) && defined(__MACH__)
 
 int write_history_apple(std::string_view filename) {
 	std::ofstream out(filename.data(), std::ios::out | std::ios::trunc);
@@ -92,13 +92,13 @@ int history(std::span<std::string> args) {
 	for(int i = 1; i < args.size(); ++i) {
 		std::string_view arg = args[i];
 		if(read_from_file) {
-			return read_history(arg.data());
+			return _read_history(arg.data());
 		}
 		else if(write_to_file) {
 			return write_history(arg.data());
 		}
 		else if(append_to_file) {
-			return append_history(history_length, arg.data());
+			return _append_history(history_length, arg.data());
 		}
 		else if(arg == "-r") {
 			read_from_file = true;

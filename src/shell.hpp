@@ -80,17 +80,14 @@ char** builtin_completion(const char* text, int start, int end);
 std::expected<fs::path, std::string> find_in_path(std::string_view command);
 
 #if defined(__APPLE__) && defined(__MACH__)
-    int read_history_apple(std::string_view filename);
-    int write_history_apple(std::string_view filename);
+int write_history_apple(std::string_view filename);
 
-    #undef read_history
-    #define read_history(path) read_history_apple(path)
-
-    #undef write_history
-    #define write_history(path) write_history_apple(path)
+#undef write_history
+#define write_history(path) write_history_apple(path)
 #endif
 
+int _read_history(std::string_view filename);
 int _append_history(int quantity, std::string_view filename);
 
-#undef append_history
-#define append_history(nelements, path) _append_history(nelements, path)
+// #undef append_history
+// #define append_history(nelements, path) _append_history(nelements, path)

@@ -17,13 +17,12 @@ int main() {
 
 	const char* histfile = std::getenv("HISTFILE");
 	if(histfile) {
-		history_exit_index = read_history(histfile);
+		history_exit_index = _read_history(histfile);
 	}
 
 	while(true) {
 
 		char* input = readline("$ ");
-		// record_input(input);
 		if(*input) add_history(input);
 
 		std::vector<Command> commands = parse_input(input);
